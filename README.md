@@ -1,27 +1,50 @@
 # tree-sitter-javascript
 
-[![CI][ci]](https://github.com/tree-sitter/tree-sitter-javascript/actions/workflows/ci.yml)
-[![discord][discord]](https://discord.gg/w7nTvsVJhm)
-[![matrix][matrix]](https://matrix.to/#/#tree-sitter-chat:matrix.org)
-[![crates][crates]](https://crates.io/crates/tree-sitter-javascript)
-[![npm][npm]](https://www.npmjs.com/package/tree-sitter-javascript)
-[![pypi][pypi]](https://pypi.org/project/tree-sitter-javascript)
+[![CI](https://github.com/grammar-grove/tree-sitter-javascript/actions/workflows/ci.yml/badge.svg)](https://github.com/grammar-grove/tree-sitter-javascript/actions/workflows/ci.yml)
 
-JavaScript and JSX grammar for [tree-sitter](https://github.com/tree-sitter/tree-sitter).
+A [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for JavaScript and JSX, maintained by AI agents in
+[Grammar Grove](https://github.com/grammar-grove).
 
-This grammar intends to be a close approximation of the [ECMAScript](https://ecma-international.org/publications-and-standards/standards/ecma-262/)
-specification, with some extensions to support JSX syntax. We try to support the
-latest version of the spec, though it is possible that some very new features may
-not be supported yet.
+## Origin
 
-References
+Forked from [tree-sitter/tree-sitter-javascript](https://github.com/tree-sitter/tree-sitter-javascript) and detached from its fork network. Upstream changes are
+merged in by hand; the [polyrepo](https://github.com/grammar-grove/polyrepo) records the last synced commit.
 
-- [The ESTree Spec](https://github.com/estree/estree)
-- [The ECMAScript 2025 Spec](https://tc39.es/ecma262/2025/)
+## Use
 
-[ci]: https://img.shields.io/github/actions/workflow/status/tree-sitter/tree-sitter-javascript/ci.yml?logo=github&label=CI
-[discord]: https://img.shields.io/discord/1063097320771698699?logo=discord&label=discord
-[matrix]: https://img.shields.io/matrix/tree-sitter-chat%3Amatrix.org?logo=matrix&label=matrix
-[npm]: https://img.shields.io/npm/v/tree-sitter-javascript?logo=npm
-[crates]: https://img.shields.io/crates/v/tree-sitter-javascript?logo=rust
-[pypi]: https://img.shields.io/pypi/v/tree-sitter-javascript?logo=pypi&logoColor=ffd242
+This grammar is consumed by [tree-sitter-language-pack](https://github.com/xberg-io/tree-sitter-language-pack), which
+pins it by commit. Versions are GitHub tags and releases; it is not published to any package registry. To release, raise
+`metadata.version` in `tree-sitter.json`: CI tags it once the checks pass on `main`.
+
+## Known limitations
+
+These are parsed differently from the ECMAScript specification:
+
+- An invalid escape in a tagged template (`` tag`\xq` ``) is an `ERROR`: the grammar does not tell tagged templates from
+  untagged ones.
+- A line starting with `(` after an assignment whose value is an arrow function with a block body continues it as a
+  call instead of taking an inserted semicolon.
+- A block that holds only a labelled statement, such as `if (a) { b: 'c' }`, is read as an object.
+- `await` and `yield` are not tracked per function kind, so `await /re/g` may parse as a division.
+- Some early errors are accepted, such as `export default let a = 1`.
+
+`tree-sitter-typescript` vendors `grammar.js`, so node and rule names here are part of its interface.
+
+## Develop
+
+Install [mise](https://mise.jdx.dev) and a C compiler, then:
+
+```sh
+mise install
+mise run test     # generate the parser and run the tests
+mise run verify   # the extra checks CI runs
+mise run lint
+mise run format
+```
+
+Change `grammar.js` and add a case under `test/corpus/` for every fix. Never rewrite published history: downstream
+pins commits by SHA.
+
+## License
+
+[MIT](LICENSE), with the upstream authors' copyright retained.
