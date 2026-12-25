@@ -307,3 +307,31 @@ b
     (statement_block))))
   (expression_statement
     (member_expression (identifier) (comment) (property_identifier))))
+
+============================================
+Lines starting with identifiers that begin like in
+============================================
+
+a
+in_point = 1
+b
+in2 = 2
+c
+in$x = 3
+d
+instanceof_ = 1
+e
+in f
+
+---
+
+(program
+  (expression_statement (identifier))
+  (expression_statement (assignment_expression (identifier) (number)))
+  (expression_statement (identifier))
+  (expression_statement (assignment_expression (identifier) (number)))
+  (expression_statement (identifier))
+  (expression_statement (assignment_expression (identifier) (number)))
+  (expression_statement (identifier))
+  (expression_statement (assignment_expression (identifier) (number)))
+  (expression_statement (binary_expression (identifier) (identifier))))
