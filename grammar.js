@@ -190,7 +190,14 @@ module.exports = grammar({
     export_specifier: ($) =>
       seq(field("name", $._module_export_name), optional(seq("as", field("alias", $._module_export_name)))),
 
-    _module_export_name: ($) => choice($.identifier, $.string, "default"),
+    // Any identifier name, reserved words included, can name an export.
+    _module_export_name: ($) =>
+      choice(
+        $.identifier,
+        $.string,
+        "default",
+        alias(choice(...RESERVED_WORDS.filter((word) => word !== "default")), $.identifier),
+      ),
 
     declaration: ($) =>
       choice(

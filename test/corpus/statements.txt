@@ -1525,3 +1525,30 @@ using(a);
       (number)))
   (expression_statement
     (call_expression (identifier) (arguments (identifier)))))
+
+============================================
+Reserved words as module export names
+============================================
+
+export * as default from "a";
+export { b as class, default as c, delete as d } from "a";
+import { default as e, new as f } from "a";
+
+---
+
+(program
+  (export_statement
+    (namespace_export)
+    (string (string_fragment)))
+  (export_statement
+    (export_clause
+      (export_specifier (identifier) (identifier))
+      (export_specifier (identifier))
+      (export_specifier (identifier) (identifier)))
+    (string (string_fragment)))
+  (import_statement
+    (import_clause
+      (named_imports
+        (import_specifier (identifier))
+        (import_specifier (identifier) (identifier))))
+    (string (string_fragment))))
