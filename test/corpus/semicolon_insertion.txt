@@ -396,3 +396,38 @@ export * from "b"
   (expression_statement
     (parenthesized_expression
       (identifier))))
+
+==========================================
+Template on the line after an arrow function block
+==========================================
+
+f = () => { a() }
+`x`
+g = () => {}
+`y`
+
+---
+
+(program
+  (expression_statement
+    (assignment_expression
+      (identifier)
+      (arrow_function
+        (formal_parameters)
+        (statement_block
+          (expression_statement
+            (call_expression
+              (identifier)
+              (arguments)))))))
+  (expression_statement
+    (template_string
+      (string_fragment)))
+  (expression_statement
+    (assignment_expression
+      (identifier)
+      (arrow_function
+        (formal_parameters)
+        (statement_block))))
+  (expression_statement
+    (template_string
+      (string_fragment))))

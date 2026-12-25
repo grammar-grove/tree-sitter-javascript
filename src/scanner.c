@@ -159,7 +159,6 @@ static bool scan_automatic_semicolon(TSLexer *lexer, const bool *valid_symbols, 
     }
 
     switch (lexer->lookahead) {
-        case '`':
         case ',':
         case ':':
         case ';':
@@ -184,6 +183,14 @@ static bool scan_automatic_semicolon(TSLexer *lexer, const bool *valid_symbols, 
                 return true;
             }
             return !valid_symbols[lexer->lookahead == '(' ? LEFT_PARENTHESIS : LEFT_BRACKET];
+
+        // A template on the next line is a tag argument, except after an arrow function with a block body
+        case '`':
+            if (valid_symbols[ARROW_BODY_END]) {
+                lexer->result_symbol = ARROW_BODY_END;
+                return true;
+            }
+            return !valid_symbols[LEFT_PARENTHESIS];
 
         // Insert a semicolon before decimals literals but not otherwise.
         case '.':
