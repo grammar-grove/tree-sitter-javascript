@@ -47,7 +47,7 @@ const RESERVED_WORDS = [
   "with",
 ];
 
-const CONTEXTUAL_KEYWORDS = ["get", "set", "async", "await", "static", "export", "let", "using"];
+const CONTEXTUAL_KEYWORDS = ["get", "set", "async", "await", "static", "export", "let", "using", "accessor"];
 
 module.exports = grammar({
   name: "javascript",
@@ -63,6 +63,11 @@ module.exports = grammar({
     $.escape_sequence,
     $.regex_pattern,
     $.jsx_text,
+    // Markers: the scanner never returns them, their validity says whether a call or a subscript can follow
+    "(",
+    "[",
+    // Ends the block body of an arrow function, which `(` and `[` on the next line do not continue
+    $._arrow_body_end,
   ],
 
   extras: ($) => [$.comment, $.html_comment, /[\s\p{Zs}\uFEFF\u2028\u2029\u2060\u200B]/],
@@ -118,7 +123,7 @@ module.exports = grammar({
     ["assign", $.primary_expression],
     ["member", "template_call", "new", "call", $.expression],
     ["declaration", "literal"],
-    [$.primary_expression, $.statement_block, "object"],
+    [$.primary_expression, $.statement_block, $._arrow_block, "object"],
     [$.meta_property, $.import],
     [$.import_statement, $.import],
     [$.export_statement, $.primary_expression],
@@ -218,7 +223,7 @@ module.exports = grammar({
     import_statement: ($) =>
       seq(
         "import",
-        choice(seq($.import_clause, $._from_clause), field("source", $.string)),
+        choice(seq($.import_clause, $._from_clause), field("source", alias($._module_source, $.string))),
         optional($.import_attribute),
         $._semicolon,
       ),
@@ -230,7 +235,15 @@ module.exports = grammar({
         seq($.identifier, optional(seq(",", choice($.namespace_import, $.named_imports)))),
       ),
 
-    _from_clause: ($) => seq("from", field("source", $.string)),
+    _from_clause: ($) => seq("from", field("source", alias($._module_source, $.string))),
+
+    // The same as `string`, kept apart so that the state at its closing quote is not shared with expressions, where
+    // the scanner would withhold the semicolon before a `[` or `(` on the next line
+    _module_source: ($) =>
+      choice(
+        seq('"', repeat(choice(alias($.unescaped_double_string_fragment, $.string_fragment), $.escape_sequence)), '"'),
+        seq("'", repeat(choice(alias($.unescaped_single_string_fragment, $.string_fragment), $.escape_sequence)), "'"),
+      ),
 
     namespace_import: ($) => seq("*", "as", $.identifier),
 
@@ -297,6 +310,11 @@ module.exports = grammar({
       ),
 
     statement_block: ($) => prec.right(seq("{", repeat($.statement), "}", optional($._automatic_semicolon))),
+
+    // A `statement_block` as the body of an arrow function. The separate end token is what tells it from an object to
+    // the scanner: `=> {}` is always a block
+    _arrow_block: ($) =>
+      prec.right(seq("{", repeat($.statement), "}", optional(choice($._automatic_semicolon, $._arrow_body_end)))),
 
     else_clause: ($) => seq("else", $.statement),
 
@@ -442,6 +460,7 @@ module.exports = grammar({
         $.update_expression,
         $.new_expression,
         $.yield_expression,
+        $.arrow_function,
       ),
 
     primary_expression: ($) =>
@@ -463,7 +482,6 @@ module.exports = grammar({
         $.object,
         $.array,
         $.function_expression,
-        $.arrow_function,
         $.generator_function,
         $.class,
         $.meta_property,
@@ -596,12 +614,24 @@ module.exports = grammar({
       choice(
         seq(
           '"',
-          repeat(choice(alias($.unescaped_double_jsx_string_fragment, $.string_fragment), $.html_character_reference)),
+          repeat(
+            choice(
+              alias($.unescaped_double_jsx_string_fragment, $.string_fragment),
+              alias(token.immediate("&"), $.string_fragment),
+              $.html_character_reference,
+            ),
+          ),
           '"',
         ),
         seq(
           "'",
-          repeat(choice(alias($.unescaped_single_jsx_string_fragment, $.string_fragment), $.html_character_reference)),
+          repeat(
+            choice(
+              alias($.unescaped_single_jsx_string_fragment, $.string_fragment),
+              alias(token.immediate("&"), $.string_fragment),
+              $.html_character_reference,
+            ),
+          ),
           "'",
         ),
       ),
@@ -610,10 +640,10 @@ module.exports = grammar({
     // We give names to the token() constructs containing a regexp
     // so as to obtain a node in the CST.
     //
-    unescaped_double_jsx_string_fragment: (_) => token.immediate(prec(1, /([^"&]|&[^#A-Za-z])+/)),
+    unescaped_double_jsx_string_fragment: (_) => token.immediate(prec(1, /([^"&]|&+[^#A-Za-z&"])+/)),
 
     // same here
-    unescaped_single_jsx_string_fragment: (_) => token.immediate(prec(1, /([^'&]|&[^#A-Za-z])+/)),
+    unescaped_single_jsx_string_fragment: (_) => token.immediate(prec(1, /([^'&]|&+[^#A-Za-z&'])+/)),
 
     _jsx_attribute_value: ($) => choice(alias($._jsx_string, $.string), $.jsx_expression, $._jsx_element),
 
@@ -704,7 +734,7 @@ module.exports = grammar({
           $._call_signature,
         ),
         "=>",
-        field("body", choice($.expression, $.statement_block)),
+        field("body", choice($.expression, alias($._arrow_block, $.statement_block))),
       ),
 
     // Override
@@ -715,10 +745,13 @@ module.exports = grammar({
 
     call_expression: ($) =>
       choice(
-        prec("call", seq(field("function", choice($.expression, $.import)), field("arguments", $.arguments))),
+        prec("call", seq(field("function", choice(...callee($), $.import)), field("arguments", $.arguments))),
         prec(
           "template_call",
-          seq(field("function", choice($.primary_expression, $.new_expression)), field("arguments", $.template_string)),
+          seq(
+            field("function", choice($.primary_expression, $.new_expression)),
+            field("arguments", alias($._tagged_template_string, $.template_string)),
+          ),
         ),
         prec(
           "member",
@@ -763,7 +796,7 @@ module.exports = grammar({
       prec.right(
         "member",
         seq(
-          field("object", choice($.expression, $.primary_expression)),
+          field("object", choice(...callee($), $.primary_expression)),
           optional(field("optional_chain", $.optional_chain)),
           "[",
           field("index", $._expressions),
@@ -927,6 +960,23 @@ module.exports = grammar({
         "`",
       ),
 
+    // A tagged template may hold an escape that would be an error in an untagged one, such as `\x` without digits
+    _tagged_template_string: ($) =>
+      seq(
+        "`",
+        repeat(
+          choice(
+            alias($._template_chars, $.string_fragment),
+            $.escape_sequence,
+            alias($._invalid_escape, $.string_fragment),
+            $.template_substitution,
+          ),
+        ),
+        "`",
+      ),
+
+    _invalid_escape: (_) => token.immediate(/\\[xu]/),
+
     template_substitution: ($) => seq("${", $._expressions, "}"),
 
     regex: ($) =>
@@ -1077,6 +1127,7 @@ module.exports = grammar({
       seq(
         repeat(field("decorator", $.decorator)),
         optional("static"),
+        optional("accessor"),
         field("property", $._property_name),
         optional($._initializer),
       ),
@@ -1150,4 +1201,16 @@ function commaSep1(rule) {
  */
 function commaSep(rule) {
   return optional(commaSep1(rule));
+}
+
+/**
+ * The expressions that can be called or subscripted. An arrow function is not one, so that `() => {}` followed by `(`
+ * or `[` on the next line takes a semicolon
+ *
+ * @param {GrammarSymbols<string>} $
+ *
+ * @returns {Rule[]}
+ */
+function callee($) {
+  return [$.primary_expression, $.new_expression];
 }

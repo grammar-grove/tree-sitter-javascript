@@ -335,3 +335,64 @@ in f
   (expression_statement (identifier))
   (expression_statement (assignment_expression (identifier) (number)))
   (expression_statement (binary_expression (identifier) (identifier))))
+
+==========================================
+Parenthesis or bracket after an arrow function block
+==========================================
+
+f = () => {}
+(a)
+const g = x => {}
+[1].forEach(f)
+
+---
+
+(program
+  (expression_statement
+    (assignment_expression
+      (identifier)
+      (arrow_function
+        (formal_parameters)
+        (statement_block))))
+  (expression_statement
+    (parenthesized_expression
+      (identifier)))
+  (lexical_declaration
+    (variable_declarator
+      (identifier)
+      (arrow_function
+        (identifier)
+        (statement_block))))
+  (expression_statement
+    (call_expression
+      (member_expression
+        (array
+          (number))
+        (property_identifier))
+      (arguments
+        (identifier)))))
+
+==========================================
+Bracket on the line after a module source
+==========================================
+
+import "a"
+[1]
+export * from "b"
+(c)
+
+---
+
+(program
+  (import_statement
+    (string
+      (string_fragment)))
+  (expression_statement
+    (array
+      (number)))
+  (export_statement
+    (string
+      (string_fragment)))
+  (expression_statement
+    (parenthesized_expression
+      (identifier))))

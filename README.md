@@ -20,13 +20,11 @@ pins it by commit. Versions are GitHub tags and releases; it is not published to
 
 These are parsed differently from the ECMAScript specification:
 
-- An invalid escape in a tagged template (`` tag`\xq` ``) is an `ERROR`: the grammar does not tell tagged templates from
-  untagged ones.
-- A line starting with `(` after an assignment whose value is an arrow function with a block body continues it as a
-  call instead of taking an inserted semicolon.
-- A block that holds only a labelled statement, such as `if (a) { b: 'c' }`, is read as an object.
-- `await` and `yield` are not tracked per function kind, so `await /re/g` may parse as a division.
-- Some early errors are accepted, such as `export default let a = 1`.
+- A `{` that could open a block or an object is read as an object, so `if (a) { b: 'c' }` holds an object. This is
+  upstream's choice, which lets JSON-like input parse; changing it would change trees that consumers rely on.
+- `await` and `yield` are not tracked per function kind, so `await (x)` is an `await_expression` even where `await` is
+  an ordinary name. Tracking them means a second copy of the expression rules for each kind of function.
+- Early errors are accepted, such as `export default let a = 1` or an invalid assignment target.
 
 `tree-sitter-typescript` vendors `grammar.js`, so node and rule names here are part of its interface.
 

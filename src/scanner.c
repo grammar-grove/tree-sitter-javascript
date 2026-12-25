@@ -12,6 +12,9 @@ enum TokenType {
     ESCAPE_SEQUENCE,
     REGEX_PATTERN,
     JSX_TEXT,
+    LEFT_PARENTHESIS,
+    LEFT_BRACKET,
+    ARROW_BODY_END,
 };
 
 void *tree_sitter_javascript_external_scanner_create() { return NULL; }
@@ -109,7 +112,8 @@ static WhitespaceResult scan_whitespace_and_comments(TSLexer *lexer, bool *scann
 
 static bool is_identifier_part(int32_t c) { return iswalnum(c) || c == '_' || c == '$'; }
 
-static bool scan_automatic_semicolon(TSLexer *lexer, bool comment_condition, bool *scanned_comment) {
+static bool scan_automatic_semicolon(TSLexer *lexer, const bool *valid_symbols, bool comment_condition,
+                                     bool *scanned_comment) {
     lexer->result_symbol = AUTOMATIC_SEMICOLON;
     lexer->mark_end(lexer);
 
@@ -164,14 +168,22 @@ static bool scan_automatic_semicolon(TSLexer *lexer, bool comment_condition, boo
         case '>':
         case '<':
         case '=':
-        case '[':
-        case '(':
         case '?':
         case '^':
         case '|':
         case '&':
         case '/':
             return false;
+
+        // A `(` or `[` continues the line before, unless what that line ends with cannot be called or subscripted: an
+        // arrow function with a block body
+        case '(':
+        case '[':
+            if (valid_symbols[ARROW_BODY_END]) {
+                lexer->result_symbol = ARROW_BODY_END;
+                return true;
+            }
+            return !valid_symbols[lexer->lookahead == '(' ? LEFT_PARENTHESIS : LEFT_BRACKET];
 
         // Insert a semicolon before decimals literals but not otherwise.
         case '.':
@@ -385,7 +397,7 @@ bool tree_sitter_javascript_external_scanner_scan(void *payload, TSLexer *lexer,
 
     if (valid_symbols[AUTOMATIC_SEMICOLON]) {
         bool scanned_comment = false;
-        bool ret = scan_automatic_semicolon(lexer, !valid_symbols[LOGICAL_OR], &scanned_comment);
+        bool ret = scan_automatic_semicolon(lexer, valid_symbols, !valid_symbols[LOGICAL_OR], &scanned_comment);
         if (!ret && !scanned_comment && valid_symbols[TERNARY_QMARK] && lexer->lookahead == '?') {
             return scan_ternary_qmark(lexer);
         }

@@ -160,6 +160,7 @@
   "}" @punctuation.special) @embedded
 
 [
+  "accessor"
   "as"
   "async"
   "await"

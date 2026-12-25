@@ -2407,3 +2407,78 @@ await (x).run();
           (parenthesized_expression (identifier))
           (property_identifier))
         (arguments)))))
+
+==========================================
+Invalid escapes in tagged templates
+==========================================
+
+tag`\xq \u{`;
+
+---
+
+(program
+  (expression_statement
+    (call_expression
+      (identifier)
+      (template_string
+        (string_fragment)
+        (string_fragment)
+        (string_fragment)
+        (string_fragment)))))
+
+==========================================
+Class accessor fields
+==========================================
+
+class A {
+  accessor x = 1;
+  static accessor #y;
+  accessor = 2;
+  accessor() {}
+}
+
+---
+
+(program
+  (class_declaration
+    (identifier)
+    (class_body
+      (field_definition
+        (property_identifier)
+        (number))
+      (field_definition
+        (private_property_identifier))
+      (field_definition
+        (property_identifier)
+        (number))
+      (method_definition
+        (property_identifier)
+        (formal_parameters)
+        (statement_block)))))
+
+==========================================
+Ampersands in JSX attribute strings
+==========================================
+
+<a href="/x?a=1&from=b&" title='c&&amp;d' />;
+
+---
+
+(program
+  (expression_statement
+    (jsx_self_closing_element
+      (identifier)
+      (jsx_attribute
+        (property_identifier)
+        (string
+          (string_fragment)
+          (string_fragment)
+          (string_fragment)
+          (string_fragment)))
+      (jsx_attribute
+        (property_identifier)
+        (string
+          (string_fragment)
+          (string_fragment)
+          (html_character_reference)
+          (string_fragment))))))
