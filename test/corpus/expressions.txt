@@ -2374,3 +2374,36 @@ i = <Foo:Bar bar={}>{...children}</Foo:Bar>
           name: (jsx_namespace_name
             (identifier)
             (identifier)))))))
+
+============================================
+Await of a parenthesized expression
+============================================
+
+async function f() {
+  await (await g()).h();
+}
+await (x).run();
+
+---
+
+(program
+  (function_declaration
+    (identifier)
+    (formal_parameters)
+    (statement_block
+      (expression_statement
+        (await_expression
+          (call_expression
+            (member_expression
+              (parenthesized_expression
+                (await_expression
+                  (call_expression (identifier) (arguments))))
+              (property_identifier))
+            (arguments))))))
+  (expression_statement
+    (await_expression
+      (call_expression
+        (member_expression
+          (parenthesized_expression (identifier))
+          (property_identifier))
+        (arguments)))))

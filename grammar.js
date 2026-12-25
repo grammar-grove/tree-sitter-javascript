@@ -740,7 +740,8 @@ module.exports = grammar({
         ),
       ),
 
-    await_expression: ($) => prec("unary_void", seq("await", $.expression)),
+    // `await (x)` could also call a function named `await`; take the await expression, as scripts rarely do that.
+    await_expression: ($) => prec.dynamic(1, prec("unary_void", seq("await", $.expression))),
 
     member_expression: ($) =>
       prec(
