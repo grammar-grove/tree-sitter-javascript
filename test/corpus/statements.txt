@@ -1462,3 +1462,66 @@ let x = { a: //  3
           (property_identifier)
           (comment)
           (number))))))
+
+============================================
+Re-exports with import attributes
+============================================
+
+export * from "a" with { type: "json" };
+export * as b from "a" with { type: "json" };
+export { c } from "a" with { type: "json" };
+
+---
+
+(program
+  (export_statement
+    (string (string_fragment))
+    (import_attribute (object (pair (property_identifier) (string (string_fragment))))))
+  (export_statement
+    (namespace_export (identifier))
+    (string (string_fragment))
+    (import_attribute (object (pair (property_identifier) (string (string_fragment))))))
+  (export_statement
+    (export_clause (export_specifier (identifier)))
+    (string (string_fragment))
+    (import_attribute (object (pair (property_identifier) (string (string_fragment)))))))
+
+============================================
+Using declarations in for loop heads
+============================================
+
+for (using a = b; a;) {}
+for (await using a = b;;) {}
+for (using a of c) {}
+for (await using a of c) {}
+
+---
+
+(program
+  (for_statement
+    (using_declaration (variable_declarator (identifier) (identifier)))
+    (identifier)
+    (statement_block))
+  (for_statement
+    (using_declaration (variable_declarator (identifier) (identifier)))
+    (empty_statement)
+    (statement_block))
+  (for_in_statement (identifier) (identifier) (statement_block))
+  (for_in_statement (identifier) (identifier) (statement_block)))
+
+============================================
+Using as an identifier before a bracket
+============================================
+
+using[0] = 1;
+using(a);
+
+---
+
+(program
+  (expression_statement
+    (assignment_expression
+      (subscript_expression (identifier) (number))
+      (number)))
+  (expression_statement
+    (call_expression (identifier) (arguments (identifier)))))

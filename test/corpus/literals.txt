@@ -171,3 +171,49 @@ JSX with HTML character references (entities)
 			(jsx_text)
 			(jsx_closing_element
 				(identifier)))))
+
+============================================
+JSX text with bare ampersands
+============================================
+
+<p>Salt & pepper</p>;
+<p>&</p>;
+<p>x &y z &#; &#x; w</p>;
+<p>one &amp; two &#38; three &#x26; &frac12;</p>;
+
+---
+
+(program
+  (expression_statement
+    (jsx_element (jsx_opening_element (identifier)) (jsx_text) (jsx_closing_element (identifier))))
+  (expression_statement
+    (jsx_element (jsx_opening_element (identifier)) (jsx_text) (jsx_closing_element (identifier))))
+  (expression_statement
+    (jsx_element (jsx_opening_element (identifier)) (jsx_text) (jsx_closing_element (identifier))))
+  (expression_statement
+    (jsx_element
+      (jsx_opening_element (identifier))
+      (jsx_text)
+      (html_character_reference)
+      (jsx_text)
+      (html_character_reference)
+      (jsx_text)
+      (html_character_reference)
+      (jsx_text)
+      (html_character_reference)
+      (jsx_closing_element (identifier)))))
+
+============================================
+Block comments ending in several asterisks
+============================================
+
+/**/ /***/ /* a **/ /* / * // ** */ b;
+
+---
+
+(program
+  (comment)
+  (comment)
+  (comment)
+  (comment)
+  (expression_statement (identifier)))
